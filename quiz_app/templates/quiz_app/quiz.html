@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz - {{ topic }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+            padding: 2rem 0;
+        }
+
+        .quiz-header {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .question-card {
+            background: white;
+            border-radius: 16px;
+            padding: 1.8rem;
+            margin-bottom: 1.2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .question-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .question-number {
+            background: linear-gradient(135deg, #6c63ff, #764ba2);
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-right: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option-label:hover {
+            border-color: #6c63ff;
+            background: rgba(108, 99, 255, 0.05);
+        }
+
+        input[type="radio"]:checked + .option-label {
+            border-color: #6c63ff;
+            background: rgba(108, 99, 255, 0.1);
+            color: #6c63ff;
+            font-weight: 600;
+        }
+
+        input[type="radio"] { display: none; }
+
+        .progress {
+            height: 10px;
+            border-radius: 10px;
+        }
+
+        .progress-bar {
+            background: linear-gradient(135deg, #6c63ff, #764ba2);
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #6c63ff, #764ba2);
+            border: none;
+            border-radius: 12px;
+            padding: 1rem 3rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(108, 99, 255, 0.4);
+            color: white;
+        }
+
+        .difficulty-badge {
+            padding: 0.35rem 0.9rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 780px;">
+
+        <!-- Header -->
+        <div class="quiz-header">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-brain text-primary me-2"></i>{{ topic }}
+                    </h2>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="difficulty-badge
+                            {% if difficulty == 'Easy' %}bg-success text-white
+                            {% elif difficulty == 'Medium' %}bg-warning text-dark
+                            {% else %}bg-danger text-white{% endif %}">
+                            {{ difficulty }}
+                        </span>
+                        <small class="text-muted">{{ total }} Questions</small>
+                    </div>
+                </div>
+                <a href="{% url 'home' %}" class="btn btn-outline-secondary btn-sm rounded-pill">
+                    <i class="fas fa-redo me-1"></i>New Quiz
+                </a>
+            </div>
+            <div class="mt-3">
+                <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span>Progress</span>
+                    <span id="progressText">0 / {{ total }}</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Form -->
+        <form method="POST" action="{% url 'result' %}" id="quizForm">
+            {% csrf_token %}
+
+            {% for num, q in questions %}
+            <div class="question-card">
+                <div class="d-flex align-items-start mb-3">
+                    <span class="question-number">{{ num }}</span>
+                    <h5 class="mb-0 pt-1">{{ q.question }}</h5>
+                </div>
+
+                {% for option in q.options %}
+                <div>
+                    <input type="radio"
+                           name="q{{ num }}"
+                           id="q{{ num }}_{{ forloop.counter }}"
+                           value="{{ option|slice:':1' }}"
+                           onchange="updateProgress()">
+                    <label class="option-label" for="q{{ num }}_{{ forloop.counter }}">
+                        {{ option }}
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+
+            <div class="text-center mt-4 mb-5">
+                <button type="submit" class="btn btn-submit" id="submitBtn">
+                    <i class="fas fa-paper-plane me-2"></i>Submit Quiz
+                </button>
+                <p class="text-white-50 small mt-2">Make sure to answer all questions before submitting!</p>
+            </div>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const total = {{ total }};
+
+        function updateProgress() {
+            const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+            const pct = (answered / total) * 100;
+            document.getElementById('progressBar').style.width = pct + '%';
+            document.getElementById('progressText').textContent = answered + ' / ' + total;
+        }
+
+        document.getElementById('quizForm').addEventListener('submit', function(e) {
+            const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+            if (answered < total) {
+                e.preventDefault();
+                alert(`Please answer all ${total} questions before submitting! (${total - answered} remaining)`);
+            }
+        });
+    </script>
+</body>
+</html>
